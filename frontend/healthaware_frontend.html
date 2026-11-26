@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HealthAware AI</title>
+  <style>
+    :root { --bg:#f4f7fb; --panel:#fff; --ink:#172033; --muted:#68758a; --blue:#2563eb; --line:#e4eaf2; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:Inter,Segoe UI,Arial,sans-serif; background:var(--bg); color:var(--ink); }
+    .topbar { background:#102447; color:white; padding:18px 6%; display:flex; align-items:center; justify-content:space-between; }
+    .brand { font-size:20px; font-weight:750; letter-spacing:.2px; }
+    .brand span { color:#7dd3fc; }
+    .status { font-size:12px; color:#dbeafe; display:flex; align-items:center; gap:8px; }
+    .dot { width:8px; height:8px; border-radius:50%; background:#fbbf24; display:inline-block; }
+    .wrap { max-width:1050px; margin:38px auto; padding:0 18px; }
+    .intro { margin-bottom:24px; }
+    h1 { margin:0 0 8px; font-size:30px; }
+    .sub { color:var(--muted); margin:0; line-height:1.55; }
+    .layout { display:grid; grid-template-columns: minmax(280px, .9fr) minmax(320px, 1.1fr); gap:22px; align-items:start; }
+    .card { background:var(--panel); border:1px solid var(--line); border-radius:18px; padding:24px; box-shadow:0 8px 28px rgba(28,48,80,.06); }
+    h2 { margin:0 0 18px; font-size:18px; }
+    label { display:block; font-size:13px; font-weight:650; margin:15px 0 7px; }
+    input, select, textarea { width:100%; border:1px solid #d6deea; border-radius:10px; padding:12px 13px; font:inherit; color:var(--ink); background:white; outline:none; }
+    input:focus, select:focus, textarea:focus { border-color:var(--blue); box-shadow:0 0 0 3px #2563eb18; }
+    input:disabled, select:disabled, textarea:disabled { background:#f1f4f9; color:#7b8798; cursor:not-allowed; }
+    textarea { min-height:145px; resize:vertical; line-height:1.5; }
+    .row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    button { border:0; border-radius:10px; padding:13px 18px; background:var(--blue); color:white; font-size:14px; font-weight:700; cursor:pointer; width:100%; margin-top:18px; }
+    button:disabled { opacity:.6; cursor:wait; }
+    button.secondary { background:#e8eefb; color:#1e3a8a; }
+    .hint { color:var(--muted); font-size:12px; line-height:1.5; margin-top:12px; }
+    .result { min-height:270px; }
+
+    /* Chat transcript */
+    .empty { color:var(--muted); text-align:center; padding:70px 15px; line-height:1.6; }
+    .chat { display:flex; flex-direction:column; gap:10px; max-height:460px; overflow-y:auto; padding:2px 4px 2px 0; }
+    .msg { max-width:88%; padding:11px 14px; border-radius:14px; font-size:14px; line-height:1.55; white-space:pre-wrap; overflow-wrap:anywhere; }
+    .msg.bot { align-self:flex-start; background:#f1f5fb; border:1px solid var(--line); }
+    .msg.user { align-self:flex-end; background:var(--blue); color:white; }
+    .msg.typing { color:var(--muted); font-style:italic; }
+    .error { color:#b91c1c; background:#fef2f2; border:1px solid #fecaca; padding:12px; border-radius:10px; font-size:13px; white-space:pre-wrap; align-self:stretch; max-width:100%; }
+
+    /* Reply bar */
+    .replybar { margin-top:14px; border-top:1px solid var(--line); padding-top:14px; }
+    .quick { display:flex; gap:10px; margin-bottom:10px; }
+    .quick button { margin-top:0; width:auto; flex:1; padding:10px 14px; }
+    .quick button.no { background:#e8eefb; color:#1e3a8a; }
+    .replyform { display:flex; gap:10px; }
+    .replyform input { flex:1; }
+    .replyform button { margin-top:0; width:auto; padding:12px 18px; }
+
+    /* Final result */
+    .result-block { align-self:stretch; max-width:100%; background:#f6f9ff; border:1px solid #cfe0ff; border-radius:14px; padding:16px; font-size:14px; line-height:1.6; }
+    .result-block h3 { margin:14px 0 6px; font-size:14px; }
+    .result-block h3:first-child { margin-top:0; }
+    .result-block p { margin:0 0 8px; white-space:pre-wrap; }
+    .result-block ol, .result-block ul { margin:0; padding-left:20px; }
+    .result-block li { margin-bottom:4px; }
+    .result-block details { margin-top:12px; font-size:13px; color:#344158; }
+    .result-block .small { font-size:12px; color:var(--muted); }
+
+    /* Emergency banner */
+    .emergency-card { background:#fff1f1; border:2px solid #dc2626; border-radius:14px; padding:18px; color:#7f1d1d; line-height:1.6; margin-bottom:14px; }
+    .emergency-card h3 { color:#b91c1c; font-size:19px; margin:0 0 10px; }
+    .emergency-card p { margin:8px 0; }
+    .emergency-card ol { padding-left:22px; margin:6px 0; }
+    .emergency-card li { margin-bottom:7px; font-weight:500; }
+    .emergency-note { font-weight:750; color:#991b1b; margin-top:14px !important; }
+
+    .disclaimer { margin-top:20px; padding:13px 15px; background:#fff8e7; border:1px solid #f4dfaa; border-radius:12px; color:#76551a; font-size:12px; line-height:1.5; }
+    footer { text-align:center; color:#8792a4; font-size:12px; padding:25px 10px 35px; }
+    [hidden] { display:none !important; }
+    @media(max-width:760px) { .layout { grid-template-columns:1fr; } .wrap { margin:25px auto; } h1 { font-size:25px; } .topbar { padding:16px 18px; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">HealthAware <span>AI</span></div>
+    <div class="status"><i class="dot" id="statusDot"></i><span id="statusText">Checking backend…</span></div>
+  </header>
+
+  <main class="wrap">
+    <section class="intro">
+      <h1>AI Health Assistant</h1>
+      <p class="sub">Describe your symptoms in your own words and get an AI-generated preliminary assessment.</p>
+    </section>
+
+    <div class="layout">
+      <section class="card">
+        <h2>Tell us how you're feeling</h2>
+        <form id="chatForm">
+          <div class="row">
+            <div>
+              <label for="age">Age</label>
+              <input id="age" type="number" min="1" max="120" placeholder="e.g. 24" required />
+            </div>
+            <div>
+              <label for="sex">Sex</label>
+              <select id="sex" required>
+                <option value="M">Male</option>
+                <option value="F">Female</option>
+              </select>
+            </div>
+          </div>
+          <label for="language">Preferred language</label>
+          <select id="language">
+            <option>English</option><option>Hindi</option>
+          </select>
+          <label for="message">Symptoms</label>
+          <textarea id="message" maxlength="1000" placeholder="Example: I have had a fever and cough for the last two days…" required></textarea>
+          <button id="submitBtn" type="submit">Analyse symptoms</button>
+          <button id="newBtn" type="button" class="secondary" hidden>Start a new consultation</button>
+          <p class="hint">Please include when the symptoms started, their severity, and anything that makes them better or worse.</p>
+        </form>
+      </section>
+
+      <section class="card result">
+        <h2>Assessment</h2>
+        <div id="emergency" hidden></div>
+        <div id="empty" class="empty">Your assessment will appear here after you submit your symptoms.</div>
+        <div id="chat" class="chat" aria-live="polite" hidden></div>
+
+        <div id="replyBar" class="replybar" hidden>
+          <div id="quick" class="quick" hidden>
+            <button type="button" id="yesBtn">Yes</button>
+            <button type="button" id="noBtn" class="no">No</button>
+          </div>
+          <form id="replyForm" class="replyform">
+            <input id="replyInput" type="text" maxlength="1000" placeholder="Type your answer…" autocomplete="off" />
+            <button id="sendBtn" type="submit">Send</button>
+          </form>
+        </div>
+
+        <div class="disclaimer"><strong>Important:</strong> This tool is for educational and informational purposes only. It does not provide a medical diagnosis or replace a qualified healthcare professional. For severe or emergency symptoms, seek medical care immediately.</div>
+      </section>
+    </div>
+  </main>
+  <footer>HealthAware AI · Academic project</footer>
+
+  <script>
+    // Change this if your FastAPI backend runs on another address/port.
+    const API_BASE = "http://127.0.0.1:8001";
+
+    // Conversation state. The backend returns a session_id on /start; every later
+    // message must go to /api/chat/<session_id>, otherwise the chat restarts each time.
+    let sessionId = null;
+    let sending = false;
+    let finished = false;
+
+    const $ = (id) => document.getElementById(id);
+    const chat = $("chat"), empty = $("empty"), emergencyBox = $("emergency");
+    const replyBar = $("replyBar"), quick = $("quick"), replyInput = $("replyInput");
+    const submitBtn = $("submitBtn"), newBtn = $("newBtn"), sendBtn = $("sendBtn");
+    const yesBtn = $("yesBtn"), noBtn = $("noBtn");
+    const formFields = ["age", "sex", "language", "message"].map($);
+
+    /* ---------- helpers ---------- */
+
+    async function checkBackend() {
+      const dot = $("statusDot");
+      const label = $("statusText");
+      try {
+        const response = await fetch(`${API_BASE}/api/health`);
+        if (!response.ok) throw new Error("Backend unavailable");
+        dot.style.background = "#34d399";
+        label.textContent = "Backend connected";
+      } catch {
+        dot.style.background = "#f87171";
+        label.textContent = "Backend not connected";
+      }
+    }
+
+    async function postJSON(url, body) {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        let detail = data.detail;
+        if (Array.isArray(detail)) detail = detail.map((d) => d.msg).join("; "); // FastAPI 422 errors
+        const err = new Error(detail || data.message || `Request failed (${response.status})`);
+        err.status = response.status;
+        throw err;
+      }
+      return data;
+    }
+
+    function showChat() {
+      empty.hidden = true;
+      chat.hidden = false;
+    }
+
+    function scrollChat() {
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    function addMsg(role, text) {
+      showChat();
+      const div = document.createElement("div");
+      div.className = `msg ${role}`;
+      div.textContent = text;
+      chat.appendChild(div);
+      scrollChat();
+      return div;
+    }
+
+    function addError(text) {
+      showChat();
+      const div = document.createElement("div");
+      div.className = "error";
+      div.textContent = text;
+      chat.appendChild(div);
+      scrollChat();
+    }
+
+    function setBusy(busy) {
+      sending = busy;
+      sendBtn.disabled = busy;
+      yesBtn.disabled = busy;
+      noBtn.disabled = busy;
+      replyInput.disabled = busy;
+    }
+
+    function setQuick(show) {
+      quick.hidden = !show;
+    }
+
+    /* ---------- emergency banner (does NOT replace the chat) ---------- */
+
+    function showEmergency(warningText) {
+      if (emergencyBox.dataset.shown === "1") return;
+      emergencyBox.dataset.shown = "1";
+      emergencyBox.className = "emergency-card";
+      emergencyBox.replaceChildren();
+
+      const heading = document.createElement("h3");
+      heading.textContent = "⚠ MEDICAL EMERGENCY – SEEK HELP NOW";
+
+      const message = document.createElement("p");
+      message.textContent = warningText;
+
+      const instructionHeading = document.createElement("p");
+      instructionHeading.textContent = "What you should do now:";
+
+      const instructions = [
+        "Call 112 immediately in India, or ask someone nearby to call.",
+        "Go to the nearest hospital emergency department.",
+        "Do not drive yourself.",
+        "Avoid physical activity while waiting for help.",
+        "Do not delay medical attention or wait for symptoms to improve."
+      ];
+      const list = document.createElement("ol");
+      instructions.forEach((item) => {
+        const li = document.createElement("li");
+        li.textContent = item;
+        list.appendChild(li);
+      });
+
+      const note = document.createElement("p");
+      note.className = "emergency-note";
+      note.textContent = "HealthAware AI is not a substitute for emergency medical care.";
+
+      emergencyBox.append(heading, message, instructionHeading, list, note);
+      emergencyBox.hidden = false;
+    }
+
+    /* ---------- final result ---------- */
+
+    function section(title, node) {
+      const h = document.createElement("h3");
+      h.textContent = title;
+      return [h, node];
+    }
+
+    function renderResult(data) {
+      showChat();
+      const box = document.createElement("div");
+      box.className = "result-block";
+
+      const explanation = document.createElement("p");
+      explanation.textContent = data.explanation || "Assessment completed. Please consult a qualified healthcare professional.";
+      box.append(...section("Assessment", explanation));
+
+      if (Array.isArray(data.top5) && data.top5.length) {
+        const ol = document.createElement("ol");
+        data.top5.forEach((item) => {
+          const li = document.createElement("li");
+          li.textContent = `${item.disease} (model score ${Math.round(Number(item.score) * 100)}%)`;
+          ol.appendChild(li);
+        });
+        box.append(...section("Possible conditions", ol));
+        const note = document.createElement("p");
+        note.className = "small";
+        note.textContent = "Scores come from the AI model and are not real probabilities.";
+        box.appendChild(note);
+      }
+
+      const considered = Array.isArray(data.symptoms_collected) ? data.symptoms_collected : [];
+      const denied = Array.isArray(data.symptoms_denied) ? data.symptoms_denied : [];
+      if (considered.length || denied.length) {
+        const details = document.createElement("details");
+        const summary = document.createElement("summary");
+        summary.textContent = "Symptoms considered";
+        details.appendChild(summary);
+        const addList = (title, items) => {
+          if (!items.length) return;
+          const h = document.createElement("h3");
+          h.textContent = title;
+          const ul = document.createElement("ul");
+          items.forEach((t) => {
+            const li = document.createElement("li");
+            li.textContent = t;
+            ul.appendChild(li);
+          });
+          details.append(h, ul);
+        };
+        addList("Reported", considered);
+        addList("Denied", denied);
+        box.appendChild(details);
+      }
+
+      if (data.disclaimer) {
+        const d = document.createElement("p");
+        d.className = "small";
+        d.style.marginTop = "12px";
+        d.textContent = data.disclaimer;
+        box.appendChild(d);
+      }
+
+      chat.appendChild(box);
+      scrollChat();
+    }
+
+    /* ---------- conversation flow ---------- */
+
+    function endConsultation() {
+      sessionId = null;
+      finished = true;
+      replyBar.hidden = true;
+      submitBtn.hidden = true;
+      newBtn.hidden = false;
+    }
+
+    function render(data) {
+      if (data.warning) showEmergency(data.warning);
+
+      if (data.type === "result") {
+        renderResult(data);
+        endConsultation();
+        return;
+      }
+      if (data.type === "finished") {
+        addMsg("bot", data.message || "This consultation is finished. Please start a new one.");
+        endConsultation();
+        return;
+      }
+
+      // question, clarification, needs_more_information, safety
+      addMsg("bot", data.message || "Please tell me more about your symptoms.");
+      replyBar.hidden = false;
+      setQuick(data.type === "question" || data.type === "clarification");
+      replyInput.value = "";
+      replyInput.focus();
+    }
+
+    function lockForm(locked) {
+      formFields.forEach((el) => { el.disabled = locked; });
+    }
+
+    async function startConsultation() {
+      if (sending || sessionId) return;
+
+      const age = Number($("age").value);
+      const sex = $("sex").value;
+      const language = $("language").value;
+      const message = $("message").value.trim();
+
+      if (!Number.isInteger(age) || age < 1 || age > 120 || !message) {
+        showChat();
+        addError("Please enter a valid age and describe your symptoms.");
+        return;
+      }
+
+      // Fresh transcript for a fresh consultation
+      chat.replaceChildren();
+      emergencyBox.hidden = true;
+      emergencyBox.dataset.shown = "0";
+      finished = false;
+
+      lockForm(true);
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Processing…";
+      addMsg("user", message);
+      const typing = addMsg("bot typing", "Analysing your symptoms. This may take a little while…");
+      sending = true;
+
+      try {
+        const data = await postJSON(`${API_BASE}/api/chat/start`, { age, sex, message, language });
+        typing.remove();
+        sessionId = data.session_id || null;
+        render(data);
+      } catch (error) {
+        typing.remove();
+        chat.replaceChildren();
+        addError(`Could not get an assessment: ${error.message}\n\nCheck that FastAPI is running at ${API_BASE} and that CORS allows this frontend origin.`);
+        lockForm(false);
+      } finally {
+        sending = false;
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Analyse symptoms";
+        if (sessionId) {
+          // consultation is running: the form stays locked until it ends or is reset
+          submitBtn.hidden = true;
+          newBtn.hidden = false;
+        }
+      }
+    }
+
+    async function sendReply(text) {
+      text = (text || "").trim();
+      if (!text || sending || !sessionId) return;
+
+      addMsg("user", text);
+      replyInput.value = "";
+      const typing = addMsg("bot typing", "Thinking…");
+      setBusy(true);
+
+      try {
+        const data = await postJSON(`${API_BASE}/api/chat/${encodeURIComponent(sessionId)}`, { message: text });
+        typing.remove();
+        render(data);
+      } catch (error) {
+        typing.remove();
+        if (error.status === 404) {
+          addError("This session has expired. Please start a new consultation.");
+          endConsultation();
+        } else {
+          addError(`Could not send your answer: ${error.message}\n\nPlease try again.`);
+        }
+      } finally {
+        setBusy(false);
+        if (sessionId) replyInput.focus();
+      }
+    }
+
+    function resetConsultation() {
+      if (sessionId) {
+        // tell the backend to free the session (fire and forget)
+        fetch(`${API_BASE}/api/chat/${encodeURIComponent(sessionId)}`, { method: "DELETE" }).catch(() => {});
+      }
+      sessionId = null;
+      finished = false;
+      sending = false;
+      chat.replaceChildren();
+      chat.hidden = true;
+      empty.hidden = false;
+      emergencyBox.hidden = true;
+      emergencyBox.dataset.shown = "0";
+      replyBar.hidden = true;
+      setQuick(false);
+      setBusy(false);
+      lockForm(false);
+      $("message").value = "";
+      submitBtn.hidden = false;
+      newBtn.hidden = true;
+    }
+
+    /* ---------- events ---------- */
+
+    $("chatForm").addEventListener("submit", (event) => {
+      event.preventDefault();
+      startConsultation();
+    });
+
+    $("replyForm").addEventListener("submit", (event) => {
+      event.preventDefault();
+      sendReply(replyInput.value);
+    });
+
+    yesBtn.addEventListener("click", () => sendReply("Yes"));
+    noBtn.addEventListener("click", () => sendReply("No"));
+    newBtn.addEventListener("click", resetConsultation);
+
+    checkBackend();
+  </script>
+</body>
+</html>

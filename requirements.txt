@@ -1,0 +1,11 @@
+fastapi>=0.110
+uvicorn[standard]>=0.29
+pydantic>=2.5
+python-dotenv>=1.0
+numpy
+torch>=2.2
+transformers>=4.40
+safetensors>=0.4
+sentence-transformers>=2.7
+scikit-learn-1.6.1
+google-genai>=1.0
