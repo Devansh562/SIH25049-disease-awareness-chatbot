@@ -112,6 +112,5 @@ Open `frontend/healthaware_frontend.html` in your browser and start chatting.
 
 **Devansh Bhoria**, B.Tech Computer Science & Engineering (AI & ML), The NorthCap University
 
-Supervisor: Ms. Bhavana Sharma
 
 [GitHub](https://github.com/Devansh562)
